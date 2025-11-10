@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Play, Download, Star, Calendar, Clock, Users, Award, Info, Share, Plus, ThumbsUp, Volume2 } from 'lucide-react';
+import { ArrowLeft, Play, Download, Star, Calendar, Clock, Users, Award, Info, Share, Plus, ThumbsUp, Volume2, ExternalLink } from 'lucide-react';
 import VideoPlayer from './VideoPlayer';
 import { config } from '../config/environment';
+import { api } from '../utils/apiClient';
 import progressService from '../services/progressService';
 import './TorrentPage.css';
 
@@ -21,8 +22,7 @@ const TorrentPage = () => {
   const fetchIMDBData = useCallback(async () => {
     try {
       setImdbLoading(true);
-      const response = await fetch(`${config.apiBaseUrl}/api/torrents/${torrentHash}/imdb`);
-      const data = await response.json();
+      const data = await api.get(`${config.apiBaseUrl}/api/torrents/${torrentHash}/imdb`);
       
       if (data.success && data.imdb) {
         setImdbData(data.imdb);
@@ -44,13 +44,7 @@ const TorrentPage = () => {
       setLoading(true);
       
       // Use the Universal API endpoint that returns both torrent info and files
-      const response = await fetch(`${config.apiBaseUrl}/api/torrents/${torrentHash}`);
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch torrent data`);
-      }
-      
-      const data = await response.json();
+      const data = await api.get(`${config.apiBaseUrl}/api/torrents/${torrentHash}`);
       
       setTorrent(data.torrent);
       setFiles(data.files || []);
@@ -65,9 +59,8 @@ const TorrentPage = () => {
 
   const fetchTorrentProgress = useCallback(async () => {
     try {
-      const response = await fetch(`${config.apiBaseUrl}/api/torrents/${torrentHash}`);
-      if (response.ok) {
-        const data = await response.json();
+      const data = await api.get(`${config.apiBaseUrl}/api/torrents/${torrentHash}`);
+      if (data && data.torrent) {
         setTorrent(prev => ({ ...prev, ...data.torrent }));
       }
     } catch (err) {
@@ -111,6 +104,32 @@ const TorrentPage = () => {
       src: config.getStreamUrl(torrentHash, index),
       title: file.name
     });
+  };
+
+  // Copy VLC stream URL state and handler
+  const [copiedIndex, setCopiedIndex] = useState(null);
+
+  const handleCopyVlcLink = async (index) => {
+    const url = config.getStreamUrl(torrentHash, index);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        // Fallback copy method
+        const tempInput = document.createElement('input');
+        tempInput.value = url;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+      }
+      setCopiedIndex(index);
+      setTimeout(() => setCopiedIndex(null), 2000);
+    } catch (err) {
+      console.error('Failed to copy VLC link:', err);
+      // As a last resort, show the URL
+      alert(`Copy this URL manually:\n\n${url}`);
+    }
   };
 
   const handleDownload = (fileIndex) => {
@@ -253,7 +272,7 @@ const TorrentPage = () => {
         <div className="files-list">
           {files.map((file, index) => {
             const progress = getProgressInfo(index);
-            const isVideo = file.name.match(/\.(mp4|avi|mkv|mov|wmv|flv|webm)$/i);
+            const isVideo = file.name.match(/\.(mp4|m4v|avi|mkv|mov|wmv|flv|webm|ts|m2ts|mpeg|mpg)$/i);
             
             return (
               <div key={index} className={`file-item ${isVideo ? 'video-file' : ''}`}>
@@ -290,6 +309,16 @@ const TorrentPage = () => {
                       <Download size={16} />
                       Download
                     </button>
+                    {isVideo && (
+                      <button
+                        onClick={() => handleCopyVlcLink(index)}
+                        className={`vlc-button ${copiedIndex === index ? 'copied' : ''}`}
+                        title="Copy stream URL for VLC"
+                      >
+                        <ExternalLink size={16} />
+                        {copiedIndex === index ? 'Copied' : 'Copy VLC Link'}
+                      </button>
+                    )}
                   </div>
                 </div>
                 

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Play, Download, Star, Calendar, Clock, Users, Award, Info, Share, Plus, ThumbsUp, Volume2 } from 'lucide-react';
+import { ArrowLeft, Play, Download, Star, Calendar, Clock, Users, Award, Info, Share, Plus, ThumbsUp, Volume2, ExternalLink } from 'lucide-react';
 import VideoPlayer from './VideoPlayer';
 import { config } from '../config/environment';
+import { api } from '../utils/apiClient';
 import progressService from '../services/progressService';
 import './TorrentPageNetflix.css';
 
@@ -16,11 +17,109 @@ const TorrentPageNetflix = () => {
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [recentProgress, setRecentProgress] = useState({});
   const [imdbData, setImdbData] = useState(null);
+  const [copiedIndex, setCopiedIndex] = useState(null);
+  const [copiedHero, setCopiedHero] = useState(false);
+
+  // Build a tokenized stream URL for external players
+  const buildStreamUrlWithToken = (fileIndex) => {
+    const base = config.getStreamUrl(torrentHash, fileIndex);
+    const token = localStorage.getItem('popcornchik_token');
+    return token ? `${base}?token=${encodeURIComponent(token)}` : base;
+  };
+
+  // Try to open a custom URL scheme (vlc://, iina://) via a temporary anchor
+  const openWithProtocol = (url) => {
+    try {
+      // Prefer direct navigation to avoid opening about:blank in a new tab
+      window.location.href = url;
+      // Fallback via hidden iframe for Safari/WebKit edge cases
+      setTimeout(() => {
+        try {
+          const iframe = document.createElement('iframe');
+          iframe.style.display = 'none';
+          iframe.src = url;
+          document.body.appendChild(iframe);
+          setTimeout(() => document.body.removeChild(iframe), 1500);
+        } catch {}
+      }, 150);
+    } catch (e) {
+      console.warn('Failed to invoke protocol handler:', e);
+    }
+  };
+
+  // Open the current stream in VLC or IINA
+  const handleOpenExternalPlayer = (fileIndex, player = 'vlc') => {
+    const streamUrl = buildStreamUrlWithToken(fileIndex);
+    const token = localStorage.getItem('popcornchik_token');
+    if (!token) {
+      console.warn('JWT token not found; opening without token may fail.');
+    }
+
+    if (player === 'vlc') {
+      // Prefer VLC x-callback with a hosted M3U; then fall back to direct stream
+      const m3uUrl = `${config.apiBaseUrl}/api/torrents/${encodeURIComponent(torrentHash)}/files/${fileIndex}/playlist.m3u`;
+      const variants = [
+        `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(m3uUrl)}`,
+        `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(streamUrl)}`,
+        `vlc://open?url=${encodeURIComponent(m3uUrl)}`,
+        `vlc://${encodeURI(streamUrl)}`
+      ];
+      openWithProtocol(variants[0]);
+      setTimeout(() => openWithProtocol(variants[1]), 500);
+      setTimeout(() => openWithProtocol(variants[2]), 1000);
+      setTimeout(() => openWithProtocol(variants[3]), 1500);
+
+    } else if (player === 'iina') {
+      const variants = [
+        `iina://open?url=${encodeURIComponent(streamUrl)}`,
+        `iina://weblink?url=${encodeURIComponent(streamUrl)}`
+      ];
+      openWithProtocol(variants[0]);
+      setTimeout(() => openWithProtocol(variants[1]), 600);
+    }
+  };
+
+  // Provide a downloadable XSPF playlist for VLC as a reliable fallback
+  const handleDownloadVlcPlaylist = (fileIndex) => {
+    const streamUrl = buildStreamUrlWithToken(fileIndex);
+    const title = files[fileIndex]?.name || `stream-${fileIndex}`;
+    const xspf = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<playlist version="1" xmlns="http://xspf.org/ns/0/">\n` +
+      `  <trackList>\n` +
+      `    <track>\n` +
+      `      <location>${streamUrl}</location>\n` +
+      `      <title>${title}</title>\n` +
+      `    </track>\n` +
+      `  </trackList>\n` +
+      `</playlist>`;
+    const blob = new Blob([xspf], { type: 'application/xspf+xml' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${(title || 'stream').replace(/\.[^.]+$/, '')}.xspf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+
+  // Provide an M3U playlist (per macOS VLC behavior) as an alternative
+  const handleDownloadM3uPlaylist = (fileIndex) => {
+    const streamUrl = buildStreamUrlWithToken(fileIndex);
+    const title = files[fileIndex]?.name || `stream-${fileIndex}`;
+    const m3u = `#EXTM3U\n#EXTINF:-1,${title}\n${streamUrl}\n`;
+    const blob = new Blob([m3u], { type: 'audio/x-mpegurl' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${(title || 'stream').replace(/\.[^.]+$/, '')}.m3u`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
 
   const fetchIMDBData = useCallback(async () => {
     try {
-      const response = await fetch(`${config.apiBaseUrl}/api/torrents/${torrentHash}/imdb`);
-      const data = await response.json();
+      const data = await api.get(`${config.apiBaseUrl}/api/torrents/${torrentHash}/imdb`);
       
       if (data.success && data.imdb) {
         setImdbData(data.imdb);
@@ -40,16 +139,11 @@ const TorrentPageNetflix = () => {
     try {
       setLoading(true);
       
-      const response = await fetch(`${config.apiBaseUrl}/api/torrents/${torrentHash}`);
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch torrent data`);
-      }
-      
-      const data = await response.json();
-      
-      setTorrent(data.torrent);
-      setFiles(data.files || []);
+      const data = await api.get(`${config.apiBaseUrl}/api/torrents/${torrentHash}`);
+      // Support both { torrent, files } and flat response shapes
+      const torrentData = data?.torrent || data;
+      setTorrent(torrentData || null);
+      setFiles((data?.files) || (torrentData?.files) || []);
       
     } catch (err) {
       console.error('Error fetching torrent details:', err);
@@ -61,10 +155,10 @@ const TorrentPageNetflix = () => {
 
   const fetchTorrentProgress = useCallback(async () => {
     try {
-      const response = await fetch(`${config.apiBaseUrl}/api/torrents/${torrentHash}`);
-      if (response.ok) {
-        const data = await response.json();
-        setTorrent(prev => ({ ...prev, ...data.torrent }));
+      const data = await api.get(`${config.apiBaseUrl}/api/torrents/${torrentHash}`);
+      const torrentData = data?.torrent || data;
+      if (torrentData) {
+        setTorrent(prev => ({ ...(prev || {}), ...torrentData }));
       }
     } catch (err) {
       console.error('Error fetching progress:', err);
@@ -131,6 +225,31 @@ const TorrentPageNetflix = () => {
     document.body.removeChild(link);
   };
 
+  const handleCopyVlcLink = async (fileIndex, isHero = false) => {
+    try {
+      const streamUrl = buildStreamUrlWithToken(fileIndex);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(streamUrl);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = streamUrl;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      if (isHero) {
+        setCopiedHero(true);
+        setTimeout(() => setCopiedHero(false), 1500);
+      } else {
+        setCopiedIndex(fileIndex);
+        setTimeout(() => setCopiedIndex(null), 1500);
+      }
+    } catch (err) {
+      console.error('Failed to copy VLC link:', err);
+    }
+  };
+
   if (loading) {
     return (
       <div className="netflix-page">
@@ -181,7 +300,7 @@ const TorrentPageNetflix = () => {
       <div className="video-overlay">
         <VideoPlayer
           key={videoKey}
-          src={`${config.apiBaseUrl}/api/torrents/${torrentHash}/files/${selectedVideo.index}/stream`}
+          src={buildStreamUrlWithToken(selectedVideo.index)}
           title={selectedVideo.name}
           onClose={() => setSelectedVideo(null)}
           onTimeUpdate={() => {
@@ -234,7 +353,10 @@ const TorrentPageNetflix = () => {
 
           <div className="netflix-title-section">
             <h1 className="netflix-title">
-              {imdbData?.Title || torrent?.name || 'Unknown Title'}
+              {(() => {
+                const fallbackFromFile = mainVideoFile ? mainVideoFile.name.replace(/\.[^.]+$/, '').replace(/[._]+/g, ' ') : null;
+                return imdbData?.Title || torrent?.name || fallbackFromFile || 'Unknown Title';
+              })()}
             </h1>
             
             {imdbData && (
@@ -274,6 +396,51 @@ const TorrentPageNetflix = () => {
                   <Download size={20} />
                   Download
                 </button>
+              )}
+
+              {mainVideoFile && (
+                <>
+                <button 
+                  className="netflix-secondary-btn"
+                  onClick={() => handleOpenExternalPlayer(mainVideoFile.index, 'vlc')}
+                  title="Open in VLC"
+                >
+                  <Play size={20} />
+                  Open in VLC
+                </button>
+                <button 
+                  className="netflix-secondary-btn"
+                  onClick={() => handleDownloadVlcPlaylist(mainVideoFile.index)}
+                  title="Download VLC playlist (fallback)"
+                >
+                  <Download size={20} />
+                  VLC Playlist
+                </button>
+                <button 
+                  className="netflix-secondary-btn"
+                  onClick={() => handleDownloadM3uPlaylist(mainVideoFile.index)}
+                  title="Download M3U playlist (fallback)"
+                >
+                  <Download size={20} />
+                  M3U Playlist
+                </button>
+                  <button 
+                    className="netflix-secondary-btn"
+                    onClick={() => handleOpenExternalPlayer(mainVideoFile.index, 'iina')}
+                    title="Open in IINA"
+                  >
+                    <Play size={20} />
+                    Open in IINA
+                  </button>
+                  <button 
+                    className="netflix-secondary-btn"
+                    onClick={() => handleCopyVlcLink(mainVideoFile.index, true)}
+                    title="Copy stream URL for VLC"
+                  >
+                    <ExternalLink size={20} />
+                    {copiedHero ? 'Copied' : 'Copy VLC Link'}
+                  </button>
+                </>
               )}
               
               <button className="netflix-secondary-btn">
@@ -341,7 +508,7 @@ const TorrentPageNetflix = () => {
                       <div className="netflix-episode-header">
                         <h4>Episode {index + 1}</h4>
                         <span className="netflix-episode-duration">
-                          {formatFileSize(file.size)}
+                          {formatFileSize(file.length)}
                         </span>
                       </div>
                       <p className="netflix-episode-title">{file.name}</p>
@@ -359,6 +526,27 @@ const TorrentPageNetflix = () => {
                         title="Download episode"
                       >
                         <Download size={18} />
+                      </button>
+                      <button 
+                        className="netflix-episode-download"
+                        onClick={() => handleOpenExternalPlayer(file.index, 'vlc')}
+                        title="Open in VLC"
+                      >
+                        <Play size={18} />
+                      </button>
+                      <button 
+                        className="netflix-episode-download"
+                        onClick={() => handleOpenExternalPlayer(file.index, 'iina')}
+                        title="Open in IINA"
+                      >
+                        <Play size={18} />
+                      </button>
+                      <button 
+                        className={`netflix-episode-copy ${copiedIndex === file.index ? 'copied' : ''}`}
+                        onClick={() => handleCopyVlcLink(file.index)}
+                        title="Copy stream URL for VLC"
+                      >
+                        <ExternalLink size={18} />
                       </button>
                     </div>
                   </div>
@@ -384,7 +572,7 @@ const TorrentPageNetflix = () => {
                     </div>
                     <div className="netflix-file-info">
                       <span className="netflix-file-name">{file.name}</span>
-                      <span className="netflix-file-size">{formatFileSize(file.size)}</span>
+                      <span className="netflix-file-size">{formatFileSize(file.length || file.size || 0)}</span>
                     </div>
                   </div>
                 ))}
@@ -453,7 +641,11 @@ const TorrentPageNetflix = () => {
               </div>
               <div className="netflix-stat">
                 <span>Progress</span>
-                <span>{Math.round(torrent?.progress * 100 || 0)}%</span>
+                <span>{(() => {
+                  const raw = torrent?.progress ?? 0;
+                  const percent = raw > 1 ? Math.round(raw) : Math.round(raw * 100);
+                  return `${percent}%`;
+                })()}</span>
               </div>
               <div className="netflix-stat">
                 <span>Speed</span>

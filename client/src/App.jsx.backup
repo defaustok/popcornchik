@@ -529,7 +529,7 @@ export default App;
       <header className="app-header">
         <div className="header-content">
           <div className="header-title">
-            <h1>🌱 Seedbox Lite</h1>
+            <h1>🌱 popcornchik Lite</h1>
             <p>Modern torrent client for streaming and downloading</p>
           </div>
           

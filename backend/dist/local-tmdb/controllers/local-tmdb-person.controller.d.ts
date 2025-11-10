@@ -1,0 +1,160 @@
+import { LocalTmdbPersonService } from '../services/local-tmdb-person.service';
+export declare class LocalTmdbPersonController {
+    private readonly personService;
+    constructor(personService: LocalTmdbPersonService);
+    getPersonDetails(personId: number, language?: string): Promise<{
+        id: number;
+        name: string;
+        biography: string | null;
+        birthday: string | null;
+        deathday: string | null;
+        place_of_birth: string | null;
+        imdb_id: string | null;
+        popularity: number | null;
+        profile_path: string | null;
+    }>;
+    getPersonCombinedCredits(personId: number, language?: string): Promise<{
+        id: number;
+        cast: {
+            adult: any;
+            backdrop_path: any;
+            genre_ids: any;
+            id: any;
+            original_language: any;
+            original_title: any;
+            overview: any;
+            popularity: any;
+            poster_path: any;
+            release_date: any;
+            title: any;
+            video: any;
+            vote_average: any;
+            vote_count: any;
+            character: any;
+            credit_id: any;
+            order: any;
+            media_type: string;
+        }[];
+        crew: {
+            adult: any;
+            backdrop_path: any;
+            genre_ids: any;
+            id: any;
+            original_language: any;
+            original_title: any;
+            overview: any;
+            popularity: any;
+            poster_path: any;
+            release_date: any;
+            title: any;
+            video: any;
+            vote_average: any;
+            vote_count: any;
+            credit_id: any;
+            department: any;
+            job: any;
+            media_type: string;
+        }[];
+    }>;
+    getPersonMovieCredits(personId: number, language?: string): Promise<{
+        id: number;
+        cast: {
+            adult: any;
+            backdrop_path: any;
+            genre_ids: any;
+            id: any;
+            original_language: any;
+            original_title: any;
+            overview: any;
+            popularity: any;
+            poster_path: any;
+            release_date: any;
+            title: any;
+            video: any;
+            vote_average: any;
+            vote_count: any;
+            character: any;
+            credit_id: any;
+            order: any;
+        }[];
+        crew: {
+            adult: any;
+            backdrop_path: any;
+            genre_ids: any;
+            id: any;
+            original_language: any;
+            original_title: any;
+            overview: any;
+            popularity: any;
+            poster_path: any;
+            release_date: any;
+            title: any;
+            video: any;
+            vote_average: any;
+            vote_count: any;
+            credit_id: any;
+            department: any;
+            job: any;
+        }[];
+    }>;
+    getPersonTvCredits(personId: number, language?: string): Promise<{
+        id: number;
+        cast: {
+            adult: any;
+            backdrop_path: any;
+            genre_ids: any;
+            id: any;
+            original_language: any;
+            original_name: any;
+            overview: any;
+            popularity: any;
+            poster_path: any;
+            first_air_date: any;
+            name: any;
+            vote_average: any;
+            vote_count: any;
+            character: any;
+            credit_id: any;
+            episode_count: any;
+        }[];
+        crew: {
+            adult: any;
+            backdrop_path: any;
+            genre_ids: any;
+            id: any;
+            original_language: any;
+            original_name: any;
+            overview: any;
+            popularity: any;
+            poster_path: any;
+            first_air_date: any;
+            name: any;
+            vote_average: any;
+            vote_count: any;
+            credit_id: any;
+            department: any;
+            episode_count: any;
+            job: any;
+        }[];
+    }>;
+    getPersonImages(personId: number): Promise<{
+        id: number;
+        profiles: {
+            aspect_ratio: number;
+            height: number;
+            iso_639_1: null;
+            file_path: string;
+            vote_average: number;
+            vote_count: number;
+            width: number;
+        }[];
+    }>;
+    getPersonExternalIds(personId: number): Promise<{
+        id: number;
+        imdb_id: string | null;
+        facebook_id: null;
+        instagram_id: null;
+        twitter_id: null;
+        wikidata_id: null;
+    }>;
+}

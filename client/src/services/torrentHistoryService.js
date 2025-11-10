@@ -1,7 +1,7 @@
 // Torrent history service for managing added torrents
 class TorrentHistoryService {
   constructor() {
-    this.storageKey = 'seedbox-torrent-history';
+    this.storageKey = 'popcornchik-torrent-history';
   }
 
   // Add a torrent to history

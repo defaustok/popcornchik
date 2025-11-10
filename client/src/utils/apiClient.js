@@ -33,9 +33,10 @@ export const createApiClient = (userConfig = {}) => {
    * Enhanced fetch function
    * @param {string} url - URL to fetch
    * @param {Object} options - Fetch options
+   * @param {('json'|'raw'|'text'|'blob')} parseMode - Response parsing mode
    * @returns {Promise} - Resolved with response data
    */
-  const fetchWithRetry = async (url, options = {}) => {
+  const fetchWithRetry = async (url, options = {}, parseMode = 'json') => {
     // Add base URL if relative
     const fullUrl = url.startsWith('http') ? url : 
       (config.baseUrl ? `${config.baseUrl}${url}` : url);
@@ -69,11 +70,18 @@ export const createApiClient = (userConfig = {}) => {
           const signal = controller.signal;
           const timeoutId = setTimeout(() => controller.abort(), timeout);
           
+          // Attach Authorization header if JWT token exists
+          const token = (() => {
+            try { return localStorage.getItem('popcornchik_token'); } catch { return null; }
+          })();
+
+          const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
           const response = await fetch(fullUrl, { 
             ...options,
             signal,
             headers: {
-              'Content-Type': 'application/json',
+              ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
               ...options.headers
             }
           });
@@ -102,6 +110,15 @@ export const createApiClient = (userConfig = {}) => {
             throw new Error(`API error ${response.status}: ${errorText}`);
           }
           
+          if (parseMode === 'raw') {
+            return response;
+          }
+          if (parseMode === 'text') {
+            return response.text();
+          }
+          if (parseMode === 'blob') {
+            return response.blob();
+          }
           return response.json();
           
         } catch (error) {
@@ -155,6 +172,8 @@ export const createApiClient = (userConfig = {}) => {
       body: JSON.stringify(data),
     }),
     delete: (url, options = {}) => fetchWithRetry(url, { ...options, method: 'DELETE' }),
+    // Raw request for cases like FormData uploads or when caller needs Response
+    raw: (url, options = {}) => fetchWithRetry(url, { ...options }, 'raw'),
     // Reset the circuit breaker
     resetCircuitBreaker: () => {
       consecutiveFailures = 0;

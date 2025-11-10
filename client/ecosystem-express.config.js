@@ -1,9 +1,9 @@
 module.exports = {
   apps: [
     {
-      name: 'seedbox-frontend',
+      name: 'popcornchik-frontend',
       script: 'server.js',
-      cwd: '/home/toor/seedbox-lite/client',
+      cwd: '/home/toor/popcornchik-lite/client',
       instances: 1,
       autorestart: true,
       watch: false,

@@ -1,0 +1,3 @@
+version: '3.8'
+
+# Intentionally no Postgres service here; use a local Postgres instance instead.

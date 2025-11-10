@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "TMDBVideoCredit" ALTER COLUMN "name" DROP DEFAULT;

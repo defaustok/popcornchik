@@ -1,14 +1,14 @@
-# SeedBox Lite - Docker Deployment Guide
+# popcornchik Lite - Docker Deployment Guide
 
-This guide covers deploying SeedBox Lite using Docker Compose for different environments.
+This guide covers deploying popcornchik Lite using Docker Compose for different environments.
 
 ## 🚀 Quick Start
 
 ### Development Environment
 ```bash
 # Clone the repository
-git clone <your-repo-url> seedbox-lite
-cd seedbox-lite
+git clone <your-repo-url> popcornchik-lite
+cd popcornchik-lite
 
 # Start development environment with hot reload
 docker-compose up --build
@@ -23,7 +23,7 @@ docker-compose -f docker-compose.yml -f docker-compose.prod.yml --profile produc
 ## 📁 File Structure
 
 ```
-seedbox-lite/
+popcornchik-lite/
 ├── docker-compose.yml              # Main compose file
 ├── docker-compose.override.yml     # Development overrides
 ├── docker-compose.prod.yml         # Production overrides
@@ -56,7 +56,7 @@ ACCESS_PASSWORD=test123456
 
 #### Frontend (.env.production)
 ```bash
-VITE_API_BASE_URL=https://seedbox-api.<domain>
+VITE_API_BASE_URL=https://popcornchik-api.<domain>
 ```
 
 ### Custom Configuration
@@ -79,7 +79,7 @@ docker-compose up --build
 ### 2. Production without Reverse Proxy
 ```bash
 # Start frontend and backend only
-docker-compose up --build -d seedbox-frontend seedbox-backend
+docker-compose up --build -d popcornchik-frontend popcornchik-backend
 
 # Access:
 # Frontend: http://localhost:5174
@@ -104,16 +104,16 @@ FRONTEND_PORT=8080 BACKEND_PORT=8081 docker-compose up
 
 ## 🔧 Container Details
 
-### Backend Container (seedbox-backend)
+### Backend Container (popcornchik-backend)
 - **Base Image**: node:18-alpine
 - **Port**: 3001
 - **Volumes**: 
-  - `seedbox_data:/app/data` (torrent data)
-  - `seedbox_cache:/app/cache` (cache storage)
+  - `popcornchik_data:/app/data` (torrent data)
+  - `popcornchik_cache:/app/cache` (cache storage)
   - `./server/logs:/app/logs` (application logs)
 - **Health Check**: GET /api/health
 
-### Frontend Container (seedbox-frontend)
+### Frontend Container (popcornchik-frontend)
 - **Base Image**: nginx:alpine (production) / node:18-alpine (development)
 - **Port**: 80 (production) / 5174 (development)
 - **Features**: 
@@ -139,8 +139,8 @@ FRONTEND_PORT=8080 BACKEND_PORT=8081 docker-compose up
 docker-compose logs -f
 
 # Specific service
-docker-compose logs -f seedbox-backend
-docker-compose logs -f seedbox-frontend
+docker-compose logs -f popcornchik-backend
+docker-compose logs -f popcornchik-frontend
 ```
 
 ### Health Checks
@@ -159,10 +159,10 @@ curl http://localhost:5174/health      # Frontend
 docker volume ls
 
 # Inspect volume
-docker volume inspect seedbox-lite_seedbox_data
+docker volume inspect popcornchik-lite_popcornchik_data
 
 # Backup volume
-docker run --rm -v seedbox-lite_seedbox_data:/data -v $(pwd):/backup alpine tar czf /backup/seedbox_data_backup.tar.gz -C /data .
+docker run --rm -v popcornchik-lite_popcornchik_data:/data -v $(pwd):/backup alpine tar czf /backup/popcornchik_data_backup.tar.gz -C /data .
 ```
 
 ## 🔒 Security Features
@@ -200,7 +200,7 @@ FRONTEND_PORT=8080 BACKEND_PORT=8081 docker-compose up
 #### 2. Permission Issues
 ```bash
 # Fix volume permissions
-docker-compose exec seedbox-backend chown -R nodejs:nodejs /app/data /app/cache
+docker-compose exec popcornchik-backend chown -R nodejs:nodejs /app/data /app/cache
 ```
 
 #### 3. Build Failures
@@ -225,8 +225,8 @@ docker-compose up
 DEBUG=* docker-compose up
 
 # Shell into container
-docker-compose exec seedbox-backend sh
-docker-compose exec seedbox-frontend sh
+docker-compose exec popcornchik-backend sh
+docker-compose exec popcornchik-frontend sh
 ```
 
 ## 🔄 Updates & Maintenance
@@ -271,13 +271,13 @@ docker system prune -a -f
 ### Horizontal Scaling
 ```bash
 # Scale backend instances
-docker-compose up --scale seedbox-backend=3
+docker-compose up --scale popcornchik-backend=3
 
 # Use nginx load balancing (update nginx.conf)
 upstream backend {
-    server seedbox-backend_1:3001;
-    server seedbox-backend_2:3001;
-    server seedbox-backend_3:3001;
+    server popcornchik-backend_1:3001;
+    server popcornchik-backend_2:3001;
+    server popcornchik-backend_3:3001;
 }
 ```
 
@@ -285,7 +285,7 @@ upstream backend {
 Add to docker-compose.yml:
 ```yaml
 services:
-  seedbox-backend:
+  popcornchik-backend:
     deploy:
       resources:
         limits:

@@ -13,18 +13,23 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [token, setToken] = useState(null);
 
   const clearAuth = useCallback(() => {
-    localStorage.removeItem('seedbox_authenticated');
-    localStorage.removeItem('seedbox_auth_timestamp');
+    localStorage.removeItem('popcornchik_authenticated');
+    localStorage.removeItem('popcornchik_auth_timestamp');
+    localStorage.removeItem('popcornchik_token');
+    localStorage.removeItem('popcornchik_token_expires');
     setIsAuthenticated(false);
+    setToken(null);
     console.log('🚪 Authentication cleared');
   }, []);
 
   const checkAuthStatus = useCallback(() => {
     try {
-      const authStatus = localStorage.getItem('seedbox_authenticated');
-      const authTimestamp = localStorage.getItem('seedbox_auth_timestamp');
+      const authStatus = localStorage.getItem('popcornchik_authenticated');
+      const authTimestamp = localStorage.getItem('popcornchik_auth_timestamp');
+      const storedToken = localStorage.getItem('popcornchik_token');
       
       if (authStatus === 'true' && authTimestamp) {
         // Check if authentication is still valid (optional: add expiration logic here)
@@ -34,9 +39,10 @@ export const AuthProvider = ({ children }) => {
         // Authentication expires after 30 days (optional)
         const EXPIRY_TIME = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
         
-        if (now - timestamp < EXPIRY_TIME) {
+        if (storedToken && (now - timestamp < EXPIRY_TIME)) {
           setIsAuthenticated(true);
-          console.log('✅ Found valid authentication in localStorage');
+          setToken(storedToken);
+          console.log('✅ Found valid authentication and token in localStorage');
         } else {
           // Clear expired authentication
           clearAuth();
@@ -59,7 +65,25 @@ export const AuthProvider = ({ children }) => {
 
   const authenticate = () => {
     setIsAuthenticated(true);
-    console.log('� User authenticated successfully');
+    console.log('✅ User authenticated successfully');
+  };
+
+  const authenticateWithToken = (newToken, expiresIn) => {
+    try {
+      if (newToken) {
+        localStorage.setItem('popcornchik_token', newToken);
+        if (expiresIn) {
+          localStorage.setItem('popcornchik_token_expires', String(expiresIn));
+        }
+        localStorage.setItem('popcornchik_authenticated', 'true');
+        localStorage.setItem('popcornchik_auth_timestamp', Date.now().toString());
+        setToken(newToken);
+        setIsAuthenticated(true);
+        console.log('🔐 Stored JWT token and marked as authenticated');
+      }
+    } catch (e) {
+      console.error('Failed to store token', e);
+    }
   };
 
   const logout = () => {
@@ -72,8 +96,10 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated,
     isLoading,
     authenticate,
+    authenticateWithToken,
     logout,
-    clearAuth
+    clearAuth,
+    token
   };
 
   return (

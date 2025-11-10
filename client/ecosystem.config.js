@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: 'seedbox-frontend',
+      name: 'popcornchik-frontend',
       script: 'serve',
       args: ['-s', 'dist', '-l', '5174', '-C'],
       env: {

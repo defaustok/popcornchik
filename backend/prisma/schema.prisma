@@ -1,0 +1,709 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  role         String   @default("user")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  videos       Video[]
+
+  @@index([email])
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Video {
+  id                Int                     @id @default(autoincrement())
+  isPublic          Boolean                 @default(true)
+  ownerId           Int
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  imdbId            String?                 @unique
+  mediaType         String?                 @db.VarChar(10)
+  tmdbId            Int?                    @unique
+  collectionId      Int?
+  adult             Boolean?                @default(false)
+  budget            BigInt?
+  originalTitle     String?                 @db.VarChar(500)
+  releaseDate       String?                 @db.VarChar(20)
+  revenue           BigInt?
+  runtime           Int?
+  status            String?                 @db.VarChar(50)
+  video             Boolean?                @default(false)
+  popularity        Float?                  @db.Real
+  voteAverage       Float?                  @db.Real
+  voteCount         Int?
+  collectionParts   CollectionPart[]
+  collection        Collection?             @relation(fields: [collectionId], references: [id])
+  owner             User                    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  alternativeTitles VideoAlternativeTitle[]
+  cast              VideoCast[]
+  collections       VideoCollection[]
+  companies         VideoCompany[]
+  countries         VideoCountry[]
+  crew              VideoCrew[]
+  episodes          VideoEpisode[]
+  genres            VideoGenre[]
+  images            VideoImage[]
+  keywords          VideoKeyword[]
+  languages         VideoLanguage[]
+  networks          VideoNetwork[]
+  releaseDates      VideoReleaseDate[]
+  reviews           VideoReview[]
+  seasons           VideoSeason[]
+  torrents          VideoTorrentLink[]
+  translations      VideoTranslation[]
+  videos            VideoVideo[]
+  watchProviders    VideoWatchProvider[]
+  lists             VideoList[]
+
+  @@index([imdbId])
+  @@index([tmdbId])
+  @@index([mediaType])
+  @@index([ownerId])
+  @@index([isPublic])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([status])
+  @@index([collectionId])
+  @@index([adult])
+}
+
+model Torrent {
+  id             Int                @id @default(autoincrement())
+  infoHash       String             @unique
+  name           String
+  size           BigInt             @default(0)
+  status         String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  lastAccessedAt DateTime?
+  files          TorrentFile[]
+  videoLinks     VideoTorrentLink[]
+
+  @@index([infoHash])
+  @@index([name])
+  @@index([status])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([lastAccessedAt])
+}
+
+model TorrentFile {
+  id        Int      @id @default(autoincrement())
+  torrentId Int
+  index     Int
+  name      String
+  length    BigInt   @default(0)
+  createdAt DateTime @default(now())
+  torrent   Torrent  @relation(fields: [torrentId], references: [id], onDelete: Cascade)
+
+  @@index([torrentId])
+  @@index([index])
+}
+
+model VideoTorrentLink {
+  id        Int      @id @default(autoincrement())
+  videoId   Int
+  createdAt DateTime @default(now())
+  torrentId Int
+  torrent   Torrent  @relation(fields: [torrentId], references: [id], onDelete: Cascade)
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, torrentId])
+  @@index([videoId])
+  @@index([torrentId])
+  @@index([createdAt])
+}
+
+model Genre {
+  id           Int                @id @default(autoincrement())
+  tmdbId       Int?               @unique
+  translations GenreTranslation[]
+  videos       VideoGenre[]
+
+  @@index([tmdbId])
+}
+
+model GenreTranslation {
+  id          Int     @id @default(autoincrement())
+  genreId     Int
+  iso6391     String  @db.VarChar(10)
+  iso31661    String  @db.VarChar(10)
+  name        String  @db.VarChar(200)
+  englishName String? @db.VarChar(200)
+  genre       Genre   @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@unique([genreId, iso6391, iso31661])
+  @@index([genreId])
+  @@index([iso6391])
+  @@index([iso31661])
+}
+
+model VideoGenre {
+  id      Int   @id @default(autoincrement())
+  videoId Int
+  genreId Int
+  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+  video   Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, genreId])
+  @@index([videoId, genreId])
+}
+
+model Person {
+  id           Int                 @id @default(autoincrement())
+  tmdbId       Int?                @unique
+  profilePath  String?             @db.VarChar(500)
+  popularity   Float?              @db.Real
+  birthday     String?             @db.VarChar(20)
+  deathday     String?             @db.VarChar(20)
+  imdbId       String?             @unique
+  birthplace   String?             @db.VarChar(200)
+  translations PersonTranslation[]
+  cast         VideoCast[]
+  crew         VideoCrew[]
+
+  @@index([imdbId])
+  @@index([tmdbId])
+  @@index([popularity])
+}
+
+model PersonTranslation {
+  id          Int     @id @default(autoincrement())
+  personId    Int
+  iso6391     String  @db.VarChar(10)
+  iso31661    String  @db.VarChar(10)
+  name        String? @db.VarChar(500)
+  englishName String? @db.VarChar(500)
+  biography   String?
+  homepage    String? @db.VarChar(500)
+  person      Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([personId, iso6391, iso31661])
+  @@index([name])
+  @@index([personId])
+  @@index([iso6391])
+  @@index([iso31661])
+}
+
+model VideoCast {
+  id        Int     @id @default(autoincrement())
+  videoId   Int
+  personId  Int
+  character String? @db.VarChar(500)
+  order     Int?
+  castId    Int?
+  person    Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+  video     Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, personId, character])
+  @@index([videoId, personId])
+  @@index([videoId])
+  @@index([personId])
+  @@index([order])
+}
+
+model VideoCrew {
+  id         Int     @id @default(autoincrement())
+  videoId    Int
+  personId   Int
+  job        String? @db.VarChar(200)
+  department String? @db.VarChar(100)
+  creditId   String? @db.VarChar(100)
+  person     Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+  video      Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, personId, department, job])
+  @@index([videoId, personId])
+  @@index([videoId])
+  @@index([personId])
+  @@index([department])
+}
+
+model Company {
+  id            Int            @id @default(autoincrement())
+  name          String         @db.VarChar(500)
+  logoPath      String?        @db.VarChar(500)
+  originCountry String?        @db.VarChar(10)
+  tmdbId        Int?           @unique
+  imdbId        String?        @unique
+  videos        VideoCompany[]
+
+  @@index([name])
+  @@index([tmdbId])
+  @@index([imdbId])
+}
+
+model VideoCompany {
+  id        Int     @id @default(autoincrement())
+  videoId   Int
+  companyId Int
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  video     Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, companyId])
+  @@index([videoId, companyId])
+  @@index([videoId])
+  @@index([companyId])
+}
+
+model Country {
+  id      Int            @id @default(autoincrement())
+  name    String         @unique @db.VarChar(200)
+  iso3166 String         @unique @db.VarChar(10)
+  videos  VideoCountry[]
+
+  @@index([name])
+  @@index([iso3166])
+}
+
+model VideoCountry {
+  id        Int     @id @default(autoincrement())
+  videoId   Int
+  countryId Int
+  country   Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  video     Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, countryId])
+  @@index([videoId, countryId])
+  @@index([videoId])
+  @@index([countryId])
+}
+
+model Language {
+  id          Int             @id @default(autoincrement())
+  name        String          @unique @db.VarChar(200)
+  iso639      String          @unique @db.VarChar(10)
+  englishName String?         @db.VarChar(200)
+  videos      VideoLanguage[]
+
+  @@index([name])
+  @@index([iso639])
+}
+
+model VideoLanguage {
+  id         Int      @id @default(autoincrement())
+  videoId    Int
+  languageId Int
+  language   Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  video      Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, languageId])
+  @@index([videoId, languageId])
+  @@index([videoId])
+  @@index([languageId])
+}
+
+model VideoSeason {
+  id           Int            @id @default(autoincrement())
+  videoId      Int
+  seasonNumber Int
+  name         String?        @db.VarChar(500)
+  overview     String?
+  posterPath   String?        @db.VarChar(500)
+  airDate      String?        @db.VarChar(20)
+  episodeCount Int?
+  episodes     VideoEpisode[]
+  video        Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, seasonNumber])
+  @@index([videoId, seasonNumber])
+  @@index([videoId])
+  @@index([seasonNumber])
+  @@index([airDate])
+}
+
+model VideoEpisode {
+  id            Int         @id @default(autoincrement())
+  videoId       Int
+  seasonId      Int
+  episodeNumber Int
+  name          String?     @db.VarChar(500)
+  overview      String?
+  stillPath     String?     @db.VarChar(500)
+  airDate       String?     @db.VarChar(20)
+  runtime       Int?
+  voteAverage   Float?      @db.Real
+  voteCount     Int?
+  iso6391       String?     @db.VarChar(10)
+  iso31661      String?     @db.VarChar(10)
+  season        VideoSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  video         Video       @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, seasonId, episodeNumber])
+  @@index([videoId, seasonId, episodeNumber])
+  @@index([videoId, seasonId])
+  @@index([videoId])
+  @@index([seasonId])
+  @@index([iso6391])
+  @@index([iso6391, iso31661])
+}
+
+model Keyword {
+  id     Int            @id @default(autoincrement())
+  name   String         @unique
+  tmdbId Int?           @unique
+  videos VideoKeyword[]
+}
+
+model VideoKeyword {
+  id        Int     @id @default(autoincrement())
+  videoId   Int
+  keywordId Int
+  keyword   Keyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+  video     Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, keywordId])
+}
+
+model VideoVideo {
+  id          Int      @id @default(autoincrement())
+  videoId     Int
+  name        String?  @db.VarChar(500)
+  key         String   @db.VarChar(100)
+  site        String?  @db.VarChar(50)
+  size        Int?
+  type        String?  @db.VarChar(50)
+  official    Boolean? @default(false)
+  publishedAt String?  @db.VarChar(30)
+  iso6391     String?  @db.VarChar(10)
+  iso31661    String?  @db.VarChar(10)
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, key])
+  @@index([videoId, key])
+  @@index([videoId])
+  @@index([iso6391])
+  @@index([iso6391, iso31661])
+  @@index([type])
+  @@index([site])
+  @@index([official])
+}
+
+model Image {
+  id          Int          @id @default(autoincrement())
+  filePath    String       @unique @db.VarChar(500)
+  height      Int?
+  width       Int?
+  aspectRatio Float?       @db.Real
+  voteAverage Float?
+  voteCount   Int?
+  language    String?      @db.VarChar(10)
+  videos      VideoImage[]
+
+  @@index([language])
+  @@index([voteAverage])
+  @@index([voteCount])
+}
+
+model VideoImage {
+  id        Int    @id @default(autoincrement())
+  videoId   Int
+  imageId   Int
+  imageType String
+  image     Image  @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  video     Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, imageId, imageType])
+  @@index([videoId, imageId, imageType])
+  @@index([videoId])
+  @@index([imageType])
+}
+
+model Review {
+  id            Int           @id @default(autoincrement())
+  author        String
+  content       String
+  url           String?
+  authorDetails Json?
+  language      String?
+  iso6391       String?
+  iso31661      String?
+  createdAt     String?
+  updatedAt     String?
+  videos        VideoReview[]
+
+  @@index([language])
+  @@index([iso6391])
+  @@index([iso6391, iso31661])
+  @@index([author])
+}
+
+model VideoReview {
+  id       Int     @id @default(autoincrement())
+  videoId  Int
+  reviewId Int
+  rating   Float?  @db.Real
+  summary  String? @db.VarChar(500)
+  review   Review  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  video    Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, reviewId])
+  @@index([videoId, reviewId])
+  @@index([videoId])
+}
+
+model WatchProvider {
+  id         Int                  @id @default(autoincrement())
+  name       String               @unique
+  logoPath   String?
+  providerId Int?                 @unique
+  videos     VideoWatchProvider[]
+}
+
+model VideoWatchProvider {
+  id           Int           @id @default(autoincrement())
+  videoId      Int
+  providerId   Int
+  providerType String
+  country      String
+  provider     WatchProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  video        Video         @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, providerId, providerType, country])
+  @@index([videoId, providerId, providerType, country])
+  @@index([videoId])
+}
+
+model VideoAlternativeTitle {
+  id       Int     @id @default(autoincrement())
+  videoId  Int
+  title    String
+  language String?
+  type     String?
+  iso3166  String?
+  video    Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, title, language])
+  @@index([videoId, title, language])
+  @@index([videoId])
+  @@index([language])
+  @@index([videoId, language])
+  @@index([iso3166])
+}
+
+model VideoReleaseDate {
+  id          Int     @id @default(autoincrement())
+  videoId     Int
+  country     String
+  releaseDate String
+  type        Int?
+  note        String?
+  video       Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, country, releaseDate, type])
+  @@index([videoId, country, releaseDate, type])
+  @@index([videoId])
+  @@index([country])
+  @@index([releaseDate])
+  @@index([type])
+  @@index([videoId, country])
+}
+
+model Translation {
+  id           Int                @id @default(autoincrement())
+  iso6391      String
+  iso31661     String
+  name         String?
+  englishName  String?
+  title        String?            @db.VarChar(500)
+  overview     String?
+  homepage     String?
+  tagline      String?
+  runtime      Int?
+  backdropPath String?
+  posterPath   String?
+  videos       VideoTranslation[]
+
+  // Removed global uniqueness to allow per-video translations
+  // Ensure efficient lookups on language-region pairs
+  @@index([iso6391, iso31661])
+  @@index([iso6391])
+  @@index([iso31661])
+  @@index([name])
+  @@index([englishName])
+}
+
+model VideoTranslation {
+  id            Int         @id @default(autoincrement())
+  videoId       Int
+  translationId Int
+  translation   Translation @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  video         Video       @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, translationId])
+  @@index([videoId, translationId])
+  @@index([videoId])
+  @@index([translationId])
+}
+
+model Network {
+  id            Int                  @id @default(autoincrement())
+  tmdbId        Int                  @unique
+  name          String
+  logoPath      String?
+  originCountry String?
+  headquarters  String?
+  homepage      String?
+  translations  NetworkTranslation[]
+  videos        VideoNetwork[]
+
+  @@index([name])
+  @@index([tmdbId])
+  @@index([originCountry])
+}
+
+model VideoNetwork {
+  id        Int     @id @default(autoincrement())
+  videoId   Int
+  networkId Int
+  network   Network @relation(fields: [networkId], references: [id], onDelete: Cascade)
+  video     Video   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, networkId])
+  @@index([videoId, networkId])
+  @@index([videoId])
+  @@index([networkId])
+}
+
+model NetworkTranslation {
+  id          Int     @id @default(autoincrement())
+  networkId   Int
+  iso6391     String
+  iso31661    String
+  name        String?
+  englishName String?
+  homepage    String?
+  network     Network @relation(fields: [networkId], references: [id], onDelete: Cascade)
+
+  @@unique([networkId, iso6391, iso31661])
+  @@index([networkId])
+  @@index([iso6391])
+  @@index([iso31661])
+}
+
+model Collection {
+  id               Int                     @id @default(autoincrement())
+  tmdbId           Int                     @unique
+  name             String
+  posterPath       String?
+  backdropPath     String?
+  originalLanguage String?
+  originalName     String?
+  overview         String?
+  parts            CollectionPart[]
+  translations     CollectionTranslation[]
+  movies           Video[]
+  videos           VideoCollection[]
+
+  @@index([name])
+  @@index([tmdbId])
+  @@index([originalLanguage])
+}
+
+model VideoCollection {
+  id           Int        @id @default(autoincrement())
+  videoId      Int
+  collectionId Int
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  video        Video      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, collectionId])
+  @@index([videoId, collectionId])
+  @@index([videoId])
+  @@index([collectionId])
+}
+
+model CollectionPart {
+  id           Int        @id @default(autoincrement())
+  collectionId Int
+  videoId      Int
+  orderIndex   Int        @default(0)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  video        Video      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, videoId])
+  @@index([collectionId])
+  @@index([videoId])
+  @@index([orderIndex])
+}
+
+model CollectionTranslation {
+  id           Int        @id @default(autoincrement())
+  collectionId Int
+  iso6391      String
+  iso31661     String
+  name         String?
+  englishName  String?
+  overview     String?
+  homepage     String?
+  posterPath   String?
+  backdropPath String?
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, iso6391, iso31661])
+  @@index([collectionId])
+  @@index([iso6391])
+  @@index([iso31661])
+}
+
+model List {
+  id              Int                @id @default(autoincrement())
+  tmdbId          Int                @unique
+  name            String
+  description     String?
+  listType        String             @map("list_type")
+  itemCount       Int                @map("item_count")
+  favoriteCount   Int                @map("favorite_count")
+  posterPath      String?
+  iso6391         String             @map("iso_639_1")
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  videos          VideoList[]
+  translations    ListTranslation[]
+
+  @@index([tmdbId])
+  @@index([name])
+  @@index([listType])
+  @@index([iso6391])
+}
+
+model ListTranslation {
+  id           Int     @id @default(autoincrement())
+  listId       Int
+  iso6391      String
+  iso31661     String
+  name         String?
+  englishName  String?
+  description  String?
+  list         List    @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, iso6391, iso31661])
+  @@index([listId])
+  @@index([iso6391])
+  @@index([iso31661])
+}
+
+model VideoList {
+  id      Int    @id @default(autoincrement())
+  videoId Int
+  listId  Int
+  video   Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  list    List   @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, listId])
+  @@index([videoId])
+  @@index([listId])
+}

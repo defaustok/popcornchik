@@ -1,7 +1,7 @@
 // Search sources service for managing user-defined torrent search websites
 class SearchSourcesService {
   constructor() {
-    this.storageKey = 'seedbox-search-sources';
+    this.storageKey = 'popcornchik-search-sources';
     
     // Default examples (empty by default to avoid promoting any specific sources)
     this.defaultSources = [];

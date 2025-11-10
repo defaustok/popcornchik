@@ -1,6 +1,6 @@
-# SeedBox-Lite Deployment Guide for Low-Resource Environments
+# popcornchik-Lite Deployment Guide for Low-Resource Environments
 
-This guide will help you deploy SeedBox-Lite on low-resource environments such as your 2GB RAM/1 core cloud instance.
+This guide will help you deploy popcornchik-Lite on low-resource environments such as your 2GB RAM/1 core cloud instance.
 
 ## Requirements
 
@@ -34,11 +34,11 @@ Clone the repository or upload your files:
 
 ```bash
 # Using Git
-git clone https://github.com/your-username/seedbox-lite.git
-cd seedbox-lite
+git clone https://github.com/your-username/popcornchik-lite.git
+cd popcornchik-lite
 
 # OR upload via SCP from your local machine
-# scp -r /path/to/local/seedbox-lite root@your-server-ip:/path/on/server
+# scp -r /path/to/local/popcornchik-lite root@your-server-ip:/path/on/server
 ```
 
 ## 3. Install Dependencies
@@ -46,7 +46,7 @@ cd seedbox-lite
 Install optimized dependencies:
 
 ```bash
-cd seedbox-lite
+cd popcornchik-lite
 
 # Install backend dependencies
 cd server
@@ -83,11 +83,11 @@ Configure PM2 for optimal performance:
 
 ```bash
 # Start the optimized version
-cd /root/seedbox-lite/server
-pm2 start index-optimized.js --name "seedbox-lite" \
+cd /root/popcornchik-lite/server
+pm2 start index-optimized.js --name "popcornchik-lite" \
   --max-memory-restart 1G \
   --node-args="--max-old-space-size=768" \
-  --log /root/logs/seedbox.log
+  --log /root/logs/popcornchik.log
 
 # Set to start on system boot
 pm2 startup
@@ -103,7 +103,7 @@ Install and configure Nginx as a reverse proxy:
 apt-get install -y nginx
 
 # Configure Nginx
-cat > /etc/nginx/sites-available/seedbox-lite << EOL
+cat > /etc/nginx/sites-available/popcornchik-lite << EOL
 server {
     listen 80;
     server_name your-domain.com;
@@ -121,7 +121,7 @@ server {
 EOL
 
 # Enable site and restart Nginx
-ln -s /etc/nginx/sites-available/seedbox-lite /etc/nginx/sites-enabled/
+ln -s /etc/nginx/sites-available/popcornchik-lite /etc/nginx/sites-enabled/
 nginx -t
 systemctl restart nginx
 ```
@@ -135,13 +135,13 @@ Monitor your application:
 pm2 status
 
 # View logs
-pm2 logs seedbox-lite
+pm2 logs popcornchik-lite
 
 # Monitor resources
 pm2 monit
 
 # Restart the application
-pm2 restart seedbox-lite
+pm2 restart popcornchik-lite
 ```
 
 ## Troubleshooting
@@ -150,11 +150,11 @@ pm2 restart seedbox-lite
 If you encounter high memory usage:
 - Reduce the number of active torrents
 - In index-optimized.js, lower the `maxConnections` value (e.g., from 20 to 10)
-- Restart the application: `pm2 restart seedbox-lite`
+- Restart the application: `pm2 restart popcornchik-lite`
 
 ### API Timeouts
 If you encounter API timeouts:
-- Check server logs: `pm2 logs seedbox-lite`
+- Check server logs: `pm2 logs popcornchik-lite`
 - Increase the request timeout in the API client or server config
 - Ensure you're using the optimized streaming endpoint
 

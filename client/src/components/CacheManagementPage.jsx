@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Trash2, HardDrive, Activity, File, Calendar, ArrowLeft, RefreshCw, Download } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { config } from '../config/environment';
+import { api } from '../utils/apiClient';
 import './CacheManagementPage.css';
 
 const CacheManagementPage = () => {
@@ -11,9 +12,12 @@ const CacheManagementPage = () => {
   const [cacheStats, setCacheStats] = useState({
     totalSize: 0,
     totalSizeFormatted: '0 B',
+    cacheLimitFormatted: undefined,
+    usagePercentage: 0,
     fileCount: 0,
     activeTorrents: 0,
-    torrents: []
+    torrents: [],
+    diskInfo: ''
   });
 
   useEffect(() => {
@@ -23,18 +27,34 @@ const CacheManagementPage = () => {
   const loadCacheStats = async () => {
     try {
       setRefreshing(true);
-      const [statsResponse, torrentsResponse] = await Promise.all([
-        fetch(config.getApiUrl('/api/cache/stats')),
-        fetch(config.api.torrents)
+      const [stats, torrentsRes, disk] = await Promise.all([
+        api.get(config.getApiUrl('/api/cache/stats')),
+        api.get(config.api.torrents),
+        api.get(config.getApiUrl('/api/system/disk'))
       ]);
 
-      const stats = await statsResponse.json();
-      const torrentsData = await torrentsResponse.json();
+      const torrentsArray = Array.isArray(torrentsRes)
+        ? torrentsRes
+        : (torrentsRes?.torrents || []);
+
+      const totalFiles = torrentsArray.reduce((sum, t) => {
+        const count = Array.isArray(t.files) ? t.files.length : (t.files || 0);
+        return sum + count;
+      }, 0);
+
+      const memoryMb = stats?.memoryRSS_MB || 0;
+      const limitMb = stats?.limitMB || undefined;
+      const usagePercent = stats?.usagePercent || 0;
 
       setCacheStats({
-        ...stats,
-        torrents: torrentsData.torrents || [],
-        activeTorrents: (torrentsData.torrents || []).length
+        totalSize: memoryMb * 1024 * 1024,
+        totalSizeFormatted: `${memoryMb} MB`,
+        cacheLimitFormatted: limitMb ? `${limitMb} MB` : undefined,
+        usagePercentage: usagePercent,
+        fileCount: totalFiles,
+        activeTorrents: torrentsArray.length,
+        torrents: torrentsArray,
+        diskInfo: disk?.stdout || ''
       });
     } catch (error) {
       console.error('Error loading cache stats:', error);
@@ -58,12 +78,8 @@ const CacheManagementPage = () => {
     }
 
     try {
-      const response = await fetch(config.getTorrentUrl(infoHash), {
-        method: 'DELETE'
-      });
-
-      if (response.ok) {
-        const result = await response.json();
+      const result = await api.delete(config.getTorrentUrl(infoHash));
+      if (result) {
         alert(`Torrent "${name}" removed successfully. Freed: ${result.freedSpaceFormatted || '0 B'}`);
         loadCacheStats();
       } else {
@@ -81,12 +97,8 @@ const CacheManagementPage = () => {
     }
 
     try {
-      const response = await fetch(config.api.torrents, {
-        method: 'DELETE'
-      });
-
-      if (response.ok) {
-        const result = await response.json();
+      const result = await api.delete(config.api.torrents);
+      if (result) {
         alert(`All cache cleared! Freed: ${result.totalFreedFormatted || '0 B'}`);
         loadCacheStats();
       } else {
@@ -104,16 +116,8 @@ const CacheManagementPage = () => {
     }
 
     try {
-      const response = await fetch(config.getApiUrl('/api/cache/clear-old'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ days })
-      });
-
-      if (response.ok) {
-        const result = await response.json();
+      const result = await api.post(config.getApiUrl('/api/cache/clear-old'), { days });
+      if (result) {
         alert(`Old cache cleared! Removed ${result.deletedFiles || 0} files, freed: ${formatBytes(result.freedSpace || 0)}`);
         loadCacheStats();
       } else {
@@ -273,10 +277,10 @@ const CacheManagementPage = () => {
                 <div className="torrent-info">
                   <h3>{torrent.name}</h3>
                   <div className="torrent-stats">
-                    <span>{formatBytes(torrent.size || 0)} total</span>
+                    <span>{formatBytes((torrent.length ?? torrent.size ?? 0))} total</span>
                     <span>{formatBytes(torrent.downloaded || 0)} downloaded</span>
                     <span>{(torrent.progress * 100).toFixed(1)}% ready</span>
-                    <span>{torrent.files?.length || 0} files</span>
+                    <span>{Array.isArray(torrent.files) ? torrent.files.length : (torrent.files || 0)} files</span>
                     <span>{torrent.peers || 0} peers</span>
                   </div>
                   <div className="progress-bar">

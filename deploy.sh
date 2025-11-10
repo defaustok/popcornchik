@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# 🚀 SeedBox Lite Deployment Script
+# 🚀 popcornchik Lite Deployment Script
 # Simple deployment script for Docker and PM2
 
 set -e
@@ -20,7 +20,7 @@ ENV_FILE=".env"
 # Helper functions
 print_header() {
     echo -e "\n${PURPLE}================================${NC}"
-    echo -e "${PURPLE}🎬 SeedBox Lite Deployment${NC}"
+    echo -e "${PURPLE}🎬 popcornchik Lite Deployment${NC}"
     echo -e "${PURPLE}================================${NC}\n"
 }
 
@@ -91,7 +91,7 @@ deploy_docker() {
         echo -e "\n${GREEN}🌐 Access URLs:${NC}"
         echo -e "Frontend: ${BLUE}http://localhost:$(grep FRONTEND_PORT .env | cut -d'=' -f2 2>/dev/null || echo 5174)${NC}"
         echo -e "Backend:  ${BLUE}http://localhost:$(grep BACKEND_PORT .env | cut -d'=' -f2 2>/dev/null || echo 3001)${NC}"
-        echo -e "Password: ${YELLOW}$(grep ACCESS_PASSWORD .env | cut -d'=' -f2 2>/dev/null || echo seedbox123)${NC}"
+        echo -e "Password: ${YELLOW}$(grep ACCESS_PASSWORD .env | cut -d'=' -f2 2>/dev/null || echo popcornchik123)${NC}"
         
         # Show useful commands
         echo -e "\n${BLUE}🛠 Useful commands:${NC}"
@@ -151,7 +151,7 @@ deploy_pm2() {
 module.exports = {
   apps: [
     {
-      name: 'seedbox-backend',
+      name: 'popcornchik-backend',
       script: 'index.js',
       cwd: './server',
       env: {
@@ -168,7 +168,7 @@ module.exports = {
       time: true
     },
     {
-      name: 'seedbox-frontend',
+      name: 'popcornchik-frontend',
       script: 'serve',
       args: '-s dist -l 5174',
       cwd: './client',
@@ -190,8 +190,8 @@ EOF
     
     # Stop existing PM2 processes
     print_info "Stopping existing PM2 processes..."
-    pm2 delete seedbox-backend 2>/dev/null || true
-    pm2 delete seedbox-frontend 2>/dev/null || true
+    pm2 delete popcornchik-backend 2>/dev/null || true
+    pm2 delete popcornchik-frontend 2>/dev/null || true
     
     # Install serve for frontend if not installed
     if ! command -v serve &> /dev/null; then
@@ -214,7 +214,7 @@ EOF
         echo -e "\n${GREEN}🌐 Access URLs:${NC}"
         echo -e "Frontend: ${BLUE}http://localhost:$(grep FRONTEND_PORT .env | cut -d'=' -f2 2>/dev/null || echo 5174)${NC}"
         echo -e "Backend:  ${BLUE}http://localhost:$(grep BACKEND_PORT .env | cut -d'=' -f2 2>/dev/null || echo 3001)${NC}"
-        echo -e "Password: ${YELLOW}$(grep ACCESS_PASSWORD .env | cut -d'=' -f2 2>/dev/null || echo seedbox123)${NC}"
+        echo -e "Password: ${YELLOW}$(grep ACCESS_PASSWORD .env | cut -d'=' -f2 2>/dev/null || echo popcornchik123)${NC}"
         
         # Show PM2 commands
         echo -e "\n${BLUE}� PM2 commands:${NC}"

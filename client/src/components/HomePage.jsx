@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Upload, Plus, Link as LinkIcon, Download, Leaf, Clock, Search, Trash2 } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { config } from '../config/environment';
+import { api } from '../utils/apiClient';
 import torrentHistoryService from '../services/torrentHistoryService';
 import './HomePage.css';
 
@@ -25,17 +26,9 @@ const HomePage = () => {
   const addTorrent = async (torrentData) => {
     setLoading(true);
     try {
-      const response = await fetch(config.api.torrents, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(torrentData)
-      });
+      const data = await api.post(config.api.torrents, torrentData);
       
-      const data = await response.json();
-      
-      if (response.ok) {
+      if (data && data.infoHash) {
         console.log('Torrent handled successfully:', data);
         
         // Check if this torrent already exists in our history
@@ -77,14 +70,13 @@ const HomePage = () => {
     
     setLoading(true);
     try {
-      const response = await fetch(config.getApiUrl('/api/torrents/upload'), {
+      const response = await api.raw(config.getApiUrl('/api/torrents/upload'), {
         method: 'POST',
         body: formData
       });
-      
       const data = await response.json();
       
-      if (response.ok) {
+      if (response.ok && data) {
         console.log('Torrent handled successfully:', data);
         
         // Check if this torrent already exists in our history
@@ -168,7 +160,7 @@ const HomePage = () => {
           <div className="brand">
             <Leaf size={48} className="brand-icon" />
             <div className="brand-text">
-              <h1>SeedBox Lite</h1>
+              <h1>popcornchik Lite</h1>
               <p>Stream torrents instantly • No seeding required</p>
             </div>
           </div>

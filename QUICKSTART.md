@@ -9,8 +9,8 @@
 ### Steps
 1. **Clone and setup**:
    ```bash
-   git clone https://github.com/hotheadhacker/seedbox-lite.git
-   cd seedbox-lite
+   git clone https://github.com/hotheadhacker/popcornchik-lite.git
+   cd popcornchik-lite
    ```
 
 2. **Configure environment** (optional):
@@ -27,7 +27,7 @@
 4. **Access**:
    - Frontend: http://localhost:5174
    - Backend: http://localhost:3001
-   - Default password: `seedbox123`
+   - Default password: `popcornchik123`
 
 ## PM2 Deployment
 
@@ -38,8 +38,8 @@
 ### Steps
 1. **Clone and setup**:
    ```bash
-   git clone https://github.com/hotheadhacker/seedbox-lite.git
-   cd seedbox-lite
+   git clone https://github.com/hotheadhacker/popcornchik-lite.git
+   cd popcornchik-lite
    ```
 
 2. **Deploy**:

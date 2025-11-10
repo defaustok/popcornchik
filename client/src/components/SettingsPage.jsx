@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Settings, Trash2, Download, Globe, Shield, HardDrive, ExternalLink, LogOut, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { config } from '../config/environment';
+import { api } from '../utils/apiClient';
 import { useAuth } from '../context/AuthContext';
 import progressService from '../services/progressService';
 import './SettingsPage.css';
@@ -9,7 +10,7 @@ import './SettingsPage.css';
 const SettingsPage = () => {
   const { logout } = useAuth();
   const [settings, setSettings] = useState({
-    downloadPath: '/tmp/seedbox-downloads',
+    downloadPath: '/tmp/popcornchik-downloads',
     maxConnections: 50,
     autoStartDownload: true,
     preserveSubtitles: true,
@@ -19,11 +20,12 @@ const SettingsPage = () => {
   });
   
   const [stats, setStats] = useState({});
+  const [serverStats, setServerStats] = useState({ memoryMB: 0, limitMB: 0, usagePercent: 0, totalDiskFormatted: '0 B' });
   
   useEffect(() => {
     const loadSettings = () => {
       try {
-        const saved = localStorage.getItem('seedbox-settings');
+        const saved = localStorage.getItem('popcornchik-settings');
         if (saved) {
           setSettings(prevSettings => ({ ...prevSettings, ...JSON.parse(saved) }));
         }
@@ -32,6 +34,7 @@ const SettingsPage = () => {
       }
     };
     loadSettings();
+    fetchServerStats();
   }, []);
 
   const loadStats = () => {
@@ -41,7 +44,7 @@ const SettingsPage = () => {
 
   const saveSettings = (newSettings) => {
     try {
-      localStorage.setItem('seedbox-settings', JSON.stringify(newSettings));
+      localStorage.setItem('popcornchik-settings', JSON.stringify(newSettings));
       setSettings(newSettings);
       console.log('Settings saved');
     } catch (error) {
@@ -59,7 +62,7 @@ const SettingsPage = () => {
       localStorage.clear();
       progressService.clearAllProgress();
       setSettings({
-        downloadPath: '/tmp/seedbox-downloads',
+        downloadPath: '/tmp/popcornchik-downloads',
         maxConnections: 50,
         autoStartDownload: true,
         preserveSubtitles: true,
@@ -75,12 +78,9 @@ const SettingsPage = () => {
   const clearWebTorrentCache = async () => {
     if (window.confirm('Clear WebTorrent cache? This will remove all downloaded torrent data and stop active torrents.')) {
       try {
-        const response = await fetch(config.api.torrents, {
-          method: 'DELETE'
-        });
+        const result = await api.delete(config.api.torrents);
         
-        if (response.ok) {
-          const result = await response.json();
+        if (result) {
           alert(`WebTorrent cache cleared: ${result.cleared || 0} torrents removed`);
         } else {
           alert('Failed to clear WebTorrent cache');
@@ -111,7 +111,7 @@ const SettingsPage = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `seedbox-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `popcornchik-backup-${new Date().toISOString().split('T')[0]}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -132,7 +132,7 @@ const SettingsPage = () => {
         }
         
         if (data.progress) {
-          localStorage.setItem('seedbox-video-progress', JSON.stringify(data.progress));
+          localStorage.setItem('popcornchik-video-progress', JSON.stringify(data.progress));
           loadStats();
         }
         
@@ -159,7 +159,7 @@ const SettingsPage = () => {
           <Settings size={28} />
           Settings
         </h1>
-        <p>Configure your SeedBox Lite experience</p>
+        <p>Configure your popcornchik Lite experience</p>
       </div>
 
       {/* Application Statistics */}
@@ -181,6 +181,18 @@ const SettingsPage = () => {
           <div className="stat-item">
             <span className="stat-label">Total Watch Time</span>
             <span className="stat-value">{stats.totalWatchTime || '0:00'}</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Server Cache Memory</span>
+            <span className="stat-value">{serverStats.memoryMB} MB</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Server Cache Limit</span>
+            <span className="stat-value">{serverStats.limitMB} MB</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Cache Usage</span>
+            <span className="stat-value">{serverStats.usagePercent || 0}% of {serverStats.totalDiskFormatted}</span>
           </div>
         </div>
       </div>
@@ -362,7 +374,7 @@ const SettingsPage = () => {
         <h2>ℹ️ About</h2>
         <div className="about-info">
           <div className="app-info">
-            <h3>SeedBox Lite</h3>
+            <h3>popcornchik Lite</h3>
             <p>Version 1.0.0</p>
             <p>A lightweight torrent streaming client with video progress tracking and subtitle support.</p>
           </div>
@@ -384,3 +396,36 @@ const SettingsPage = () => {
 };
 
 export default SettingsPage;
+  const fetchServerStats = async () => {
+    try {
+      const [statsRes, diskRes] = await Promise.all([
+        api.get(config.getApiUrl('/api/cache/stats')).catch(() => ({})),
+        api.get(config.getApiUrl('/api/system/disk')).catch(() => ({ stdout: '' }))
+      ]);
+      const memoryMB = statsRes?.memoryRSS_MB || 0;
+      const limitMB = statsRes?.limitMB || 0;
+      const usagePercent = statsRes?.usagePercent || 0;
+      const parseDiskStdout = (stdout) => {
+        try {
+          const lines = (stdout || '').trim().split('\n');
+          const dataLine = lines.find(l => l && !l.toLowerCase().includes('filesystem')) || '';
+          const parts = dataLine.trim().split(/\s+/);
+          const totalBlocks = parseInt(parts[1], 10) || 0;
+          const totalBytes = totalBlocks * 1024;
+          const formatBytes = (bytes) => {
+            if (!bytes || bytes <= 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+          };
+          return formatBytes(totalBytes);
+        } catch {
+          return '0 B';
+        }
+      };
+      setServerStats({ memoryMB, limitMB, usagePercent, totalDiskFormatted: parseDiskStdout(diskRes?.stdout || '') });
+    } catch (error) {
+      console.error('Error fetching server stats:', error);
+    }
+  };

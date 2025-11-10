@@ -24,6 +24,7 @@ import {
   Minimize2
 } from 'lucide-react';
 import { config } from '../config/environment';
+import { api } from '../utils/apiClient';
 import progressService from '../services/progressService';
 import './VideoPlayer.css';
 
@@ -96,9 +97,8 @@ const VideoPlayer = ({
     if (!torrentHash) return;
     
     try {
-      const response = await fetch(config.getTorrentUrl(torrentHash, 'stats'));
-      if (response.ok) {
-        const stats = await response.json();
+      const stats = await api.get(config.getTorrentUrl(torrentHash, 'stats'));
+      if (stats) {
         setTorrentStats(stats);
         setNetworkStatus(stats.peers > 0 ? 'connected' : 'seeking');
         
@@ -197,9 +197,8 @@ const VideoPlayer = ({
     console.log('VideoPlayer: Fetching subtitles for torrent:', torrentHash);
     
     try {
-      const response = await fetch(config.getTorrentUrl(torrentHash, 'files'));
-      if (response.ok) {
-        const files = await response.json();
+      const files = await api.get(config.getTorrentUrl(torrentHash, 'files'));
+      if (files && Array.isArray(files)) {
         console.log('VideoPlayer: Fetched files:', files.length);
         
         // Filter subtitle files (common extensions)
@@ -215,7 +214,7 @@ const VideoPlayer = ({
         console.log('VideoPlayer: Found subtitle files:', subtitleFiles.length, subtitleFiles);
         setAvailableSubtitles(subtitleFiles);
       } else {
-        console.error('VideoPlayer: Failed to fetch files, status:', response.status);
+        console.error('VideoPlayer: Failed to fetch files list');
       }
     } catch (error) {
       console.warn('VideoPlayer: Failed to fetch subtitles:', error);

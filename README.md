@@ -1,19 +1,19 @@
-# 🎬 SeedBox Lite
+# 🎬 popcornchik Lite
 
 Stream Torrents Instantly
 
 <div align="center">
 
-![SeedBox Lite](https://img.shields.io/badge/SeedBox-Lite-green?style=for-the-badge&logo=leaf)
+![popcornchik Lite](https://img.shields.io/badge/popcornchik-Lite-green?style=for-the-badge&logo=leaf)
 ![Docker](https://img.shields.io/badge/Docker-Enabled-blue?style=for-the-badge&logo=docker)
 ![React](https://img.shields.io/badge/React-19.1.1-61dafb?style=for-the-badge&logo=react)
 ![Node.js](https://img.shields.io/badge/Node.js-18+-green?style=for-the-badge&logo=node.js)
 
 **A modern, lightweight torrent streaming application with instant playback**
 
-<img src="https://raw.githubusercontent.com/hotheadhacker/seedbox-lite/refs/heads/main/screenshots/details-screen.png" alt="SeedBox Lite Screenshot" width="80%"/>
+<img src="https://raw.githubusercontent.com/hotheadhacker/popcornchik-lite/refs/heads/main/screenshots/details-screen.png" alt="popcornchik Lite Screenshot" width="80%"/>
 
-[View all screenshots](https://github.com/hotheadhacker/seedbox-lite/tree/main/screenshots)
+[View all screenshots](https://github.com/hotheadhacker/popcornchik-lite/tree/main/screenshots)
 
 [Features](#-features) • [Screenshots](#-screenshots) • [Quick Start](#-quick-start) • [Installation](#-installation) • [Documentation](#-documentation)
 
@@ -21,7 +21,7 @@ Stream Torrents Instantly
 
 ## 🚀 Overview
 
-SeedBox Lite is a cutting-edge torrent streaming platform that allows you to watch movies and TV shows instantly without waiting for complete downloads. Built with modern web technologies, it provides a Netflix-like experience with powerful torrent capabilities.
+popcornchik Lite is a cutting-edge torrent streaming platform that allows you to watch movies and TV shows instantly without waiting for complete downloads. Built with modern web technologies, it provides a Netflix-like experience with powerful torrent capabilities.
 
 
 
@@ -68,7 +68,7 @@ SeedBox Lite is a cutting-edge torrent streaming platform that allows you to wat
 
 ## 📸 Screenshots
 
-[View all screenshots](https://github.com/hotheadhacker/seedbox-lite/tree/main/screenshots)
+[View all screenshots](https://github.com/hotheadhacker/popcornchik-lite/tree/main/screenshots)
 
 ## 🚀 Quick Start
 
@@ -76,8 +76,8 @@ SeedBox Lite is a cutting-edge torrent streaming platform that allows you to wat
 
 ```bash
 # Clone the repository
-git clone https://github.com/hotheadhacker/seedbox-lite.git
-cd seedbox-lite
+git clone https://github.com/hotheadhacker/popcornchik-lite.git
+cd popcornchik-lite
 
 # Start with Docker Compose
 docker-compose up -d
@@ -90,8 +90,8 @@ open http://localhost:5174
 
 ```bash
 # Clone and install dependencies
-git clone https://github.com/hotheadhacker/seedbox-lite.git
-cd seedbox-lite
+git clone https://github.com/hotheadhacker/popcornchik-lite.git
+cd popcornchik-lite
 
 # Install backend dependencies
 cd server && npm install
@@ -134,8 +134,8 @@ pm2 start ecosystem.config.js
 
 #### Step 1: Clone Repository
 ```bash
-git clone https://github.com/hotheadhacker/seedbox-lite.git
-cd seedbox-lite
+git clone https://github.com/hotheadhacker/popcornchik-lite.git
+cd popcornchik-lite
 ```
 
 #### Step 2: Configure Environment
@@ -193,8 +193,8 @@ npm install -g pm2
 #### Step 2: Application Setup
 ```bash
 # Clone repository
-git clone https://github.com/hotheadhacker/seedbox-lite.git
-cd seedbox-lite
+git clone https://github.com/hotheadhacker/popcornchik-lite.git
+cd popcornchik-lite
 
 # Install backend dependencies
 cd server
@@ -236,7 +236,7 @@ cd ../client/dist
 npx serve -s . -l 5174
 
 # Or use PM2 for frontend
-pm2 start "npx serve -s . -l 5174" --name "seedbox-frontend"
+pm2 start "npx serve -s . -l 5174" --name "popcornchik-frontend"
 ```
 
 #### Step 5: PM2 Management
@@ -259,8 +259,8 @@ pm2 startup
 
 #### Step 1: Clone and Install
 ```bash
-git clone https://github.com/hotheadhacker/seedbox-lite.git
-cd seedbox-lite
+git clone https://github.com/hotheadhacker/popcornchik-lite.git
+cd popcornchik-lite
 
 # Install backend dependencies
 cd server
@@ -283,7 +283,7 @@ cp .env.example .env
 NODE_ENV=development
 SERVER_PORT=3000
 SERVER_HOST=localhost
-ACCESS_PASSWORD=seedbox123
+ACCESS_PASSWORD=popcornchik123
 FRONTEND_URL=http://localhost:5173
 ```
 
@@ -319,8 +319,8 @@ curl http://localhost:3001/api/cache/stats
 ```bash
 # Check PM2 status
 pm2 list
-pm2 logs seedbox-backend
-pm2 logs seedbox-frontend
+pm2 logs popcornchik-backend
+pm2 logs popcornchik-frontend
 
 # Test API endpoints
 curl http://localhost:3001/api/health
@@ -361,7 +361,7 @@ npm run test:load
 | `NODE_ENV` | `production` | Application environment |
 | `SERVER_PORT` | `3001` | Backend server port |
 | `SERVER_HOST` | `0.0.0.0` | Backend server host |
-| `ACCESS_PASSWORD` | `seedbox123` | Authentication password |
+| `ACCESS_PASSWORD` | `popcornchik123` | Authentication password |
 | `MAX_CACHE_SIZE` | `5GB` | Maximum cache size |
 | `CLEANUP_INTERVAL` | `1h` | Cache cleanup interval |
 
@@ -437,8 +437,8 @@ docker-compose up --build
 docker system prune -a
 
 # Check container logs
-docker-compose logs seedbox-backend
-docker-compose logs seedbox-frontend
+docker-compose logs popcornchik-backend
+docker-compose logs popcornchik-frontend
 ```
 
 #### PM2 Issues
@@ -544,8 +544,8 @@ For high-traffic deployments:
 
 ### Getting Help
 - 📖 [Documentation](./docs/)
-- 🐛 [Issue Tracker](https://github.com/hotheadhacker/seedbox-lite/issues)
-- 💬 [Discussions](https://github.com/hotheadhacker/seedbox-lite/discussions)
+- 🐛 [Issue Tracker](https://github.com/hotheadhacker/popcornchik-lite/issues)
+- 💬 [Discussions](https://github.com/hotheadhacker/popcornchik-lite/discussions)
 
 ### Contributing
 1. Fork the repository
@@ -556,17 +556,17 @@ For high-traffic deployments:
 
 ## ⚠️ Legal Disclaimer
 
-**IMPORTANT: Please read this disclaimer carefully before using SeedBox Lite.**
+**IMPORTANT: Please read this disclaimer carefully before using popcornchik Lite.**
 
-SeedBox Lite is an open-source project provided for educational and personal use only. We do not endorse, promote, or facilitate copyright infringement, illegal streaming, or piracy in any form. This software is designed to be used with legal content only.
+popcornchik Lite is an open-source project provided for educational and personal use only. We do not endorse, promote, or facilitate copyright infringement, illegal streaming, or piracy in any form. This software is designed to be used with legal content only.
 
 - We do not host, store, or distribute any content. All torrents and media are accessed through your own connections.
 - This application is intended for use with content that you have the legal right to access and stream.
 - Users are solely responsible for how they use this software and for ensuring compliance with all applicable laws in their jurisdiction.
-- The creators and contributors of SeedBox Lite take no responsibility for how this software is used.
+- The creators and contributors of popcornchik Lite take no responsibility for how this software is used.
 - Using torrents to download or share copyrighted materials without permission may be illegal in your country.
 
-By using SeedBox Lite, you acknowledge that you understand these terms and agree to use the software responsibly and legally.
+By using popcornchik Lite, you acknowledge that you understand these terms and agree to use the software responsibly and legally.
 
 ## 📄 License
 

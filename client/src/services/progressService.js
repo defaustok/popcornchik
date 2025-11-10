@@ -1,7 +1,7 @@
 // Video progress tracking service
 class ProgressService {
   constructor() {
-    this.storageKey = 'seedbox-video-progress';
+    this.storageKey = 'popcornchik-video-progress';
   }
 
   // Get all video progress data

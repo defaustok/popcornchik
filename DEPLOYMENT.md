@@ -1,7 +1,7 @@
 # Deployment Guide for CORS Fix
 
 ## Problem
-CORS error: "Access to fetch at 'https://seedbox-api.<domain>/api/auth/login' from origin 'https://seedbox.<domain>' has been blocked"
+CORS error: "Access to fetch at 'https://popcornchik-api.<domain>/api/auth/login' from origin 'https://popcornchik.<domain>' has been blocked"
 
 ## Solution Steps
 
@@ -11,25 +11,25 @@ CORS error: "Access to fetch at 'https://seedbox-api.<domain>/api/auth/login' fr
 ```bash
 # Kill any existing processes
 pkill -f "node index.js"
-pm2 stop seedbox-backend 2>/dev/null || true
-pm2 delete seedbox-backend 2>/dev/null || true
+pm2 stop popcornchik-backend 2>/dev/null || true
+pm2 delete popcornchik-backend 2>/dev/null || true
 ```
 
 **Deploy with PM2 (Recommended):**
 ```bash
-cd /home/toor/seedbox-lite/server
+cd /home/toor/popcornchik-lite/server
 mkdir -p logs
 pm2 start ecosystem.config.js
 ```
 
 **Or deploy manually:**
 ```bash
-cd /home/toor/seedbox-lite/server
+cd /home/toor/popcornchik-lite/server
 NODE_ENV=production \
 SERVER_PORT=3001 \
 SERVER_HOST=0.0.0.0 \
-FRONTEND_URL=https://seedbox.<domain> \
-ACCESS_PASSWORD=seedbox123 \
+FRONTEND_URL=https://popcornchik.<domain> \
+ACCESS_PASSWORD=popcornchik123 \
 node index.js
 ```
 
@@ -37,8 +37,8 @@ node index.js
 
 **Rebuild with production API URL:**
 ```bash
-cd /home/toor/seedbox-lite/client
-VITE_API_BASE_URL=https://seedbox-api.<domain> npm run build
+cd /home/toor/popcornchik-lite/client
+VITE_API_BASE_URL=https://popcornchik-api.<domain> npm run build
 ```
 
 **Deploy with PM2:**
@@ -50,7 +50,7 @@ pm2 start ecosystem.config.js
 
 **Test CORS manually:**
 ```bash
-cd /home/toor/seedbox-lite/server
+cd /home/toor/popcornchik-lite/server
 chmod +x test-cors.sh
 ./test-cors.sh
 ```
@@ -58,7 +58,7 @@ chmod +x test-cors.sh
 **Check PM2 status:**
 ```bash
 pm2 status
-pm2 logs seedbox-backend --lines 20
+pm2 logs popcornchik-backend --lines 20
 ```
 
 ### 4. Important Notes
@@ -66,19 +66,19 @@ pm2 logs seedbox-backend --lines 20
 - Backend runs on port **3001** (as per your .env.production)
 - Make sure your reverse proxy/Cloudflare points to port 3001
 - CORS is now configured to allow both domains:
-  - `https://seedbox.<domain>` (frontend)
-  - `https://seedbox-api.<domain>` (backend)
+  - `https://popcornchik.<domain>` (frontend)
+  - `https://popcornchik-api.<domain>` (backend)
 
 ### 5. Debugging
 
 If still having issues, check:
 ```bash
 # Check server logs
-pm2 logs seedbox-backend
+pm2 logs popcornchik-backend
 
 # Test backend health
-curl https://seedbox-api.<domain>/api/health
+curl https://popcornchik-api.<domain>/api/health
 
 # Test CORS manually
-curl -H "Origin: https://seedbox.<domain>" https://seedbox-api.<domain>/api/health
+curl -H "Origin: https://popcornchik.<domain>" https://popcornchik-api.<domain>/api/health
 ```

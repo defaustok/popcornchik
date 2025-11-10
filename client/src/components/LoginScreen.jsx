@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
-import { Lock, Eye, EyeOff, Shield } from 'lucide-react';
+import { Lock, Eye, EyeOff, Shield, Mail } from 'lucide-react';
 import { config } from '../config/environment';
+import { useAuth } from '../context/AuthContext';
 import './LoginScreen.css';
 
-const LoginScreen = ({ onAuthSuccess }) => {
+const LoginScreen = ({ onAuthSuccess, onShowRegister }) => {
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { authenticateWithToken } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!password.trim()) {
-      setError('Please enter a password');
+    if (!email.trim() || !password.trim()) {
+      setError('Please enter email and password');
       return;
     }
 
@@ -25,21 +28,19 @@ const LoginScreen = ({ onAuthSuccess }) => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await response.json();
 
       if (data.success) {
-        // Store authentication in localStorage
-        localStorage.setItem('seedbox_authenticated', 'true');
-        localStorage.setItem('seedbox_auth_timestamp', Date.now().toString());
-        
-        console.log('✅ Authentication successful, stored in localStorage');
-        onAuthSuccess();
+        // Store token and mark authenticated via context
+        authenticateWithToken(data.token, data.expiresIn);
+        console.log('✅ Authentication successful, token stored');
+        if (onAuthSuccess) onAuthSuccess();
       } else {
         setError(data.error || 'Authentication failed');
-        setPassword(''); // Clear password on failure
+        setPassword('');
       }
     } catch (err) {
       console.error('Authentication error:', err);
@@ -55,21 +56,32 @@ const LoginScreen = ({ onAuthSuccess }) => {
         <div className="login-container">
           <div className="login-header">
             <Shield size={48} className="login-icon" />
-            <h1>Seedbox Access</h1>
-            <p>Enter your password to access the torrent dashboard</p>
+            <h1>Sign in to popcornchik</h1>
+            <p>Enter your credentials to access the torrent dashboard</p>
           </div>
 
           <form onSubmit={handleSubmit} className="login-form">
+            <div className="password-input-container">
+              <Mail size={20} className="input-icon" />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                className="password-input"
+                disabled={loading}
+                autoFocus
+              />
+            </div>
             <div className="password-input-container">
               <Lock size={20} className="input-icon" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
+                placeholder="Password"
                 className="password-input"
                 disabled={loading}
-                autoFocus
               />
               <button
                 type="button"
@@ -90,21 +102,26 @@ const LoginScreen = ({ onAuthSuccess }) => {
             <button 
               type="submit" 
               className="login-button"
-              disabled={loading || !password.trim()}
+              disabled={loading || !email.trim() || !password.trim()}
             >
               {loading ? (
                 <div className="loading-spinner" />
               ) : (
                 <>
                   <Lock size={18} />
-                  Access Dashboard
+                  Log In
                 </>
               )}
             </button>
           </form>
 
           <div className="login-footer">
-            <p>🔒 Your session will be remembered on this device</p>
+            <p>
+              New here?{' '}
+              <button className="link-button" onClick={onShowRegister} disabled={loading}>
+                Create an account
+              </button>
+            </p>
           </div>
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 ## 🎯 Overview
 
-The Seedbox Lite application now supports **flexible environment configuration** for easy deployment across multiple machines and environments. No more hardcoded URLs!
+The popcornchik Lite application now supports **flexible environment configuration** for easy deployment across multiple machines and environments. No more hardcoded URLs!
 
 ## 📁 Environment Files
 
@@ -203,4 +203,4 @@ echo $VITE_API_BASE_URL
 
 ## 🎉 Ready for Multi-Machine Deployment!
 
-Your Seedbox Lite application is now **completely environment-configurable** and ready for deployment on any machine or network setup.
+Your popcornchik Lite application is now **completely environment-configurable** and ready for deployment on any machine or network setup.
